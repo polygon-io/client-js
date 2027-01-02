@@ -3221,6 +3221,10 @@
             "description": "The status of the market as a whole.",
             "type": "string"
           },
+          "overnight": {
+            "description": "Whether or not the market is in overnight hours (9:00 PM to 4:00 AM ET).",
+            "type": "boolean"
+          },
           "serverTime": {
             "description": "The current time of the server.",
             "format": "date-time",
@@ -3813,6 +3817,11 @@
           "otc": {
             "description": "Whether or not this aggregate is for an OTC ticker. This field will be left off if false.",
             "type": "boolean"
+          },
+          "overnightTrading": {
+            "description": "The first price of the ticker symbol in overnight trading.",
+            "format": "double",
+            "type": "number"
           },
           "preMarket": {
             "description": "The open price of the ticker symbol in pre-market trading.",
@@ -6557,7 +6566,7 @@
     },
     "/benzinga/v1/calls": {
       "get": {
-        "description": "Earnings and conference calls from Benzinga, one row per call with its current details: title, company, fiscal period, schedule and status, kept current as Benzinga updates them.",
+        "description": "Earnings and conference calls from Benzinga, one row per call with its current details: title, company, fiscal period, schedule and status, kept current as Benzinga updates them. A call that Benzinga deletes stays, with the status deleted.",
         "operationId": "get_benzinga_v1_calls",
         "parameters": [
           {
@@ -6657,7 +6666,7 @@
             }
           },
           {
-            "description": "The status of the call: scheduled (on the calendar, not started), started or in_progress (live capture running), live_completed (live capture done, full-recording transcript pending), completed (processing finished; the final transcript), failed (capture or processing failed), invalid (not a usable call, such as a bad stream or the wrong event) or link_extraction_failed (no stream link found on the webcast page). A status can change: failed and invalid can become completed when Benzinga processes the call again. Other values may appear if Benzinga adds a status.",
+            "description": "The status of the call: scheduled (on the calendar, not started), started or in_progress (live capture running), live_completed (live capture done, full-recording transcript pending), completed (processing finished; the final transcript), failed (capture or processing failed), invalid (not a usable call, such as a bad stream or the wrong event), link_extraction_failed (no stream link found on the webcast page) or deleted (removed by Benzinga, which clears everything but the call ID and start time, so look for it by benzinga_call_id or status, not by ticker). A status can change: failed, invalid and deleted calls can become completed when Benzinga processes the call again. Other values may appear if Benzinga adds a status.",
             "in": "query",
             "name": "status",
             "schema": {
@@ -6669,7 +6678,8 @@
                 "completed",
                 "failed",
                 "invalid",
-                "link_extraction_failed"
+                "link_extraction_failed",
+                "deleted"
               ],
               "type": "string"
             }
@@ -6687,7 +6697,8 @@
                 "completed",
                 "failed",
                 "invalid",
-                "link_extraction_failed"
+                "link_extraction_failed",
+                "deleted"
               ],
               "type": "string"
             }
@@ -6988,7 +6999,7 @@
                             "type": "string"
                           },
                           "status": {
-                            "description": "The status of the call: scheduled (on the calendar, not started), started or in_progress (live capture running), live_completed (live capture done, full-recording transcript pending), completed (processing finished; the final transcript), failed (capture or processing failed), invalid (not a usable call, such as a bad stream or the wrong event) or link_extraction_failed (no stream link found on the webcast page). A status can change: failed and invalid can become completed when Benzinga processes the call again. Other values may appear if Benzinga adds a status.",
+                            "description": "The status of the call: scheduled (on the calendar, not started), started or in_progress (live capture running), live_completed (live capture done, full-recording transcript pending), completed (processing finished; the final transcript), failed (capture or processing failed), invalid (not a usable call, such as a bad stream or the wrong event), link_extraction_failed (no stream link found on the webcast page) or deleted (removed by Benzinga, which clears everything but the call ID and start time, so look for it by benzinga_call_id or status, not by ticker). A status can change: failed, invalid and deleted calls can become completed when Benzinga processes the call again. Other values may appear if Benzinga adds a status.",
                             "type": "string"
                           },
                           "ticker": {
@@ -9926,7 +9937,7 @@
     },
     "/benzinga/v1/transcripts": {
       "get": {
-        "description": "Earnings and conference call transcripts from Benzinga, one row per transcript of each call's current version (live and final transcripts when both exist), with call details and confidence scores, kept current as Benzinga updates them.",
+        "description": "Earnings and conference call transcripts from Benzinga, one row per transcript of each call's current version (live and final transcripts when both exist), with call details, a summary of the call and confidence scores, kept current as Benzinga updates them.",
         "operationId": "get_benzinga_v1_transcripts",
         "parameters": [
           {
@@ -10074,7 +10085,7 @@
             }
           },
           {
-            "description": "The status of the call: scheduled (on the calendar, not started), started or in_progress (live capture running), live_completed (live capture done, full-recording transcript pending), completed (processing finished; the final transcript), failed (capture or processing failed), invalid (not a usable call, such as a bad stream or the wrong event) or link_extraction_failed (no stream link found on the webcast page). A status can change: failed and invalid can become completed when Benzinga processes the call again. Other values may appear if Benzinga adds a status.",
+            "description": "The status of the call: scheduled (on the calendar, not started), started or in_progress (live capture running), live_completed (live capture done, full-recording transcript pending), completed (processing finished; the final transcript), failed (capture or processing failed), invalid (not a usable call, such as a bad stream or the wrong event) or link_extraction_failed (no stream link found on the webcast page). A status can change: failed and invalid can become completed when Benzinga processes the call again. Other values may appear if Benzinga adds a status. A call that Benzinga deletes keeps its rows and last status here; /benzinga/v1/calls shows it as deleted.",
             "in": "query",
             "name": "status",
             "schema": {
@@ -10349,6 +10360,8 @@
                       ],
                       "start_time": "2026-11-13T15:00:00Z",
                       "status": "completed",
+                      "summary": "Example Corp reported higher third quarter revenue, with growth in every region.\nThe company raised its full-year guidance.",
+                      "summary_sentiment": 0.8,
                       "ticker": "EXMP",
                       "transcript_text": "Good morning and welcome to the Example Corp third quarter call. Revenue grew in every region...",
                       "transcription_mode": "non_live",
@@ -10388,7 +10401,7 @@
                             "type": "string"
                           },
                           "confidence_score": {
-                            "description": "The confidence score of the transcription, ranging from 0 to 1.",
+                            "description": "The confidence score of the transcription, ranging from 0 to 1. Benzinga sets it once the transcript is finished; 0 means it has not been measured.",
                             "format": "double",
                             "type": "number"
                           },
@@ -10476,8 +10489,17 @@
                             "type": "string"
                           },
                           "status": {
-                            "description": "The status of the call: scheduled (on the calendar, not started), started or in_progress (live capture running), live_completed (live capture done, full-recording transcript pending), completed (processing finished; the final transcript), failed (capture or processing failed), invalid (not a usable call, such as a bad stream or the wrong event) or link_extraction_failed (no stream link found on the webcast page). A status can change: failed and invalid can become completed when Benzinga processes the call again. Other values may appear if Benzinga adds a status.",
+                            "description": "The status of the call: scheduled (on the calendar, not started), started or in_progress (live capture running), live_completed (live capture done, full-recording transcript pending), completed (processing finished; the final transcript), failed (capture or processing failed), invalid (not a usable call, such as a bad stream or the wrong event) or link_extraction_failed (no stream link found on the webcast page). A status can change: failed and invalid can become completed when Benzinga processes the call again. Other values may appear if Benzinga adds a status. A call that Benzinga deletes keeps its rows and last status here; /benzinga/v1/calls shows it as deleted.",
                             "type": "string"
+                          },
+                          "summary": {
+                            "description": "Benzinga's summary of the call, as plain text, or null when it has none. It covers the whole call, not one transcript.",
+                            "type": "string"
+                          },
+                          "summary_sentiment": {
+                            "description": "The sentiment score Benzinga gives the call's summary, or null when it has none.",
+                            "format": "double",
+                            "type": "number"
                           },
                           "ticker": {
                             "description": "The stock ticker symbol for the company associated with the conference call.",
@@ -19938,7 +19960,6 @@
                         "required": [
                           "ticker",
                           "contract_type",
-                          "expiration_date",
                           "strike_price",
                           "date",
                           "volume",
@@ -21653,7 +21674,7 @@
             }
           },
           {
-            "description": "The trading date the open interest applies to (formatted as YYYY-MM-DD). Value must be formatted 'yyyy-mm-dd'.",
+            "description": "The trading day on which OPRA published this open interest figure, in YYYY-MM-DD format (America/New_York). Open interest is calculated after the close and published the next morning, so the figure dated D reflects positions as of the close of the previous trading session. Value must be formatted 'yyyy-mm-dd'.",
             "in": "query",
             "name": "date",
             "schema": {
@@ -21763,7 +21784,7 @@
                             "type": "string"
                           },
                           "date": {
-                            "description": "The trading date the open interest applies to (formatted as YYYY-MM-DD).",
+                            "description": "The trading day on which OPRA published this open interest figure, in YYYY-MM-DD format (America/New_York). Open interest is calculated after the close and published the next morning, so the figure dated D reflects positions as of the close of the previous trading session.",
                             "format": "date",
                             "type": "string"
                           },
@@ -21920,7 +21941,7 @@
             }
           },
           {
-            "description": "The trading date the open interest applies to (formatted as YYYY-MM-DD). Value must be formatted 'yyyy-mm-dd'.",
+            "description": "The trading day on which OPRA published this open interest figure, in YYYY-MM-DD format (America/New_York). Open interest is calculated after the close and published the next morning, so the figure dated D reflects positions as of the close of the previous trading session. Value must be formatted 'yyyy-mm-dd'.",
             "in": "query",
             "name": "date",
             "schema": {
@@ -22020,7 +22041,7 @@
                       "items": {
                         "properties": {
                           "date": {
-                            "description": "The trading date the open interest applies to (formatted as YYYY-MM-DD).",
+                            "description": "The trading day on which OPRA published this open interest figure, in YYYY-MM-DD format (America/New_York). Open interest is calculated after the close and published the next morning, so the figure dated D reflects positions as of the close of the previous trading session.",
                             "format": "date",
                             "type": "string"
                           },
@@ -29110,7 +29131,7 @@
             }
           },
           {
-            "description": "Dividend yield, calculated as annual dividends per share divided by stock price, measuring the income return on investment. Value must be a floating point number.",
+            "description": "Dividend yield, calculated as the sum of regular cash dividends per share with an ex-dividend date in the trailing twelve months, divided by the latest close price. Special, supplemental, and irregular dividends are excluded so the value reflects the recurring payout, and amounts are split-adjusted to the current share basis. Because it is a trailing measure it reflects dividends actually paid over the prior year, so it lags a recent dividend increase or cut until a full year has elapsed. In a small number of cases the trailing-year window contains one more or one fewer payment than the stated payment frequency, slightly over- or understating the yield. Not populated for securities that lack a common-share count, such as preferred shares and warrants. Value must be a floating point number.",
             "in": "query",
             "name": "dividend_yield",
             "schema": {
@@ -29704,7 +29725,7 @@
                             "type": "number"
                           },
                           "dividend_yield": {
-                            "description": "Dividend yield, calculated as annual dividends per share divided by stock price, measuring the income return on investment.",
+                            "description": "Dividend yield, calculated as the sum of regular cash dividends per share with an ex-dividend date in the trailing twelve months, divided by the latest close price. Special, supplemental, and irregular dividends are excluded so the value reflects the recurring payout, and amounts are split-adjusted to the current share basis. Because it is a trailing measure it reflects dividends actually paid over the prior year, so it lags a recent dividend increase or cut until a full year has elapsed. In a small number of cases the trailing-year window contains one more or one fewer payment than the stated payment frequency, slightly over- or understating the yield. Not populated for securities that lack a common-share count, such as preferred shares and warrants.",
                             "format": "double",
                             "type": "number"
                           },
@@ -41871,6 +41892,11 @@
                       "description": "Whether or not this aggregate is for an OTC ticker. This field will be left off if false.",
                       "type": "boolean"
                     },
+                    "overnightTrading": {
+                      "description": "The first price of the ticker symbol in overnight trading.",
+                      "format": "double",
+                      "type": "number"
+                    },
                     "preMarket": {
                       "description": "The open price of the ticker symbol in pre-market trading.",
                       "format": "double",
@@ -41932,7 +41958,7 @@
     },
     "/v1/open-close/{stocksTicker}/{date}": {
       "get": {
-        "description": "Get the open, close and afterhours prices of a stock symbol on a certain date.\n",
+        "description": "Get the open, close, pre-market, after-hours and overnight prices of a stock symbol on a certain date.\n",
         "operationId": "GetStocksOpenClose",
         "parameters": [
           {
@@ -42017,6 +42043,11 @@
                     "otc": {
                       "description": "Whether or not this aggregate is for an OTC ticker. This field will be left off if false.",
                       "type": "boolean"
+                    },
+                    "overnightTrading": {
+                      "description": "The first price of the ticker symbol in overnight trading.",
+                      "format": "double",
+                      "type": "number"
                     },
                     "preMarket": {
                       "description": "The open price of the ticker symbol in pre-market trading.",
@@ -48864,7 +48895,7 @@
     },
     "/v2/snapshot/locale/us/markets/stocks/tickers": {
       "get": {
-        "description": "Get the most up-to-date market data for all traded stock symbols.\n<br />\n<br />\nNote: Snapshot data is cleared at 3:30am EST and gets populated as data is received from the exchanges. This can happen as early as 4am EST.\n",
+        "description": "Get the most up-to-date market data for all traded stock symbols.\n<br />\n<br />\nNote: Snapshot data is cleared daily before the overnight session opens at 9:00 PM ET and gets populated as data is received from the exchanges.\n",
         "operationId": "GetStocksSnapshotTickers",
         "parameters": [
           {
@@ -49304,7 +49335,7 @@
     },
     "/v2/snapshot/locale/us/markets/stocks/tickers/{stocksTicker}": {
       "get": {
-        "description": "Get the most up-to-date market data for a single traded stock ticker.\n<br />\n<br />\nNote: Snapshot data is cleared at 3:30am EST and gets populated as data is received from the exchanges. This can happen as early as 4am EST.\n",
+        "description": "Get the most up-to-date market data for a single traded stock ticker.\n<br />\n<br />\nNote: Snapshot data is cleared daily before the overnight session opens at 9:00 PM ET and gets populated as data is received from the exchanges.\n",
         "operationId": "GetStocksSnapshotTicker",
         "parameters": [
           {
@@ -49738,7 +49769,7 @@
     },
     "/v2/snapshot/locale/us/markets/stocks/{direction}": {
       "get": {
-        "description": "Get the most up-to-date market data for the current top 20 gainers or losers of the day in the stocks/equities markets.\n<br />\n<br />\nTop gainers are those tickers whose price has increased by the highest percentage since the previous day's close.\nTop losers are those tickers whose price has decreased by the highest percentage since the previous day's close.\nThis output will only include tickers with a trading volume of 10,000 or more.\n<br />\n<br />\nNote: Snapshot data is cleared at 3:30am EST and gets populated as data is received from the exchanges.\n",
+        "description": "Get the most up-to-date market data for the current top 20 gainers or losers of the day in the stocks/equities markets.\n<br />\n<br />\nTop gainers are those tickers whose price has increased by the highest percentage since the previous day's close.\nTop losers are those tickers whose price has decreased by the highest percentage since the previous day's close.\nThis output will only include tickers with a trading volume of 10,000 or more.\n<br />\n<br />\nNote: Snapshot data is cleared daily before the overnight session opens at 9:00 PM ET and gets populated as data is received from the exchanges.\n",
         "operationId": "GetStocksSnapshotDirection",
         "parameters": [
           {
